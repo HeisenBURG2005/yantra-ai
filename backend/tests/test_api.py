@@ -194,3 +194,17 @@ def test_web_page_shows_roas_and_margin():
     response = client.get("/app")
     assert "real_roas" in response.text
     assert "profit_margin_percent" in response.text
+
+
+def test_upload_csv_with_duplicate_order_is_rejected():
+    csv_text = "\n".join([
+        CSV_HEADER,
+        "ORD001,delivered,1499,500,250,80,30,20,200",
+        "ORD001,delivered,1499,500,250,80,30,20,200",
+    ])
+    response = client.post(
+        "/upload-orders-csv",
+        files={"file": ("orders.csv", csv_text.encode("utf-8"), "text/csv")},
+    )
+    assert response.status_code == 400
+    assert "duplicate" in response.json()["detail"]

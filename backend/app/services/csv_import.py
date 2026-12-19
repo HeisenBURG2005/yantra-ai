@@ -28,6 +28,8 @@ def parse_orders_csv(text):
         raise ValueError("Missing columns: " + ", ".join(missing))
 
     orders = []
+    seen_ids = set()
+
     for row_number, row in enumerate(reader, start=2):
         data = {
             key: value.strip()
@@ -35,9 +37,16 @@ def parse_orders_csv(text):
             if key and value is not None and value.strip() != ""
         }
         try:
-            orders.append(OrderFinancialData(**data))
+            order = OrderFinancialData(**data)
         except ValidationError as error:
             first = error.errors()[0]
             raise ValueError(f"Row {row_number}: {first['msg']}")
+
+        if order.order_id in seen_ids:
+            raise ValueError(
+                f"Row {row_number}: duplicate order_id {order.order_id}"
+            )
+        seen_ids.add(order.order_id)
+        orders.append(order)
 
     return orders

@@ -40,3 +40,13 @@ def test_bad_row_reports_row_number():
     ])
     with pytest.raises(ValueError, match="Row 3"):
         parse_orders_csv(text)
+
+
+def test_duplicate_order_id_is_rejected():
+    text = "\n".join([
+        HEADER,
+        "ORD001,delivered,1499,500,250,80,30,20,200",
+        "ORD001,rto,1499,500,250,80,30,0,",
+    ])
+    with pytest.raises(ValueError, match="duplicate"):
+        parse_orders_csv(text)
