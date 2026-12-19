@@ -106,3 +106,38 @@ def test_ad_waste_endpoint():
     assert data["ad_spend_on_rto_orders"] == "250"
     assert Decimal(data["ad_waste_percent"]) == Decimal("50")
 
+
+
+CSV_HEADER = (
+    "order_id,fulfillment_status,selling_price,product_cost,"
+    "advertising_cost,shipping_cost,packaging_cost,payment_fee,refund_amount"
+)
+
+
+def test_upload_csv_gives_summary_and_ad_waste():
+    csv_text = "\n".join([
+        CSV_HEADER,
+        "ORD001,delivered,1499,500,250,80,30,20,200",
+        "ORD002,rto,1499,500,250,80,30,0,",
+    ])
+    response = client.post(
+        "/upload-orders-csv",
+        files={"file": ("orders.csv", csv_text.encode("utf-8"), "text/csv")},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["summary"]["order_count"] == 2
+    assert Decimal(data["summary"]["total_revenue"]) == Decimal("1299")
+    assert Decimal(data["summary"]["total_cost"]) == Decimal("1740")
+    assert Decimal(data["summary"]["total_profit"]) == Decimal("-441")
+    assert Decimal(data["ad_waste"]["ad_waste_percent"]) == Decimal("50")
+
+
+def test_upload_csv_with_missing_column_is_rejected():
+    csv_text = "order_id,fulfillment_status,selling_price\nORD001,delivered,1499"
+    response = client.post(
+        "/upload-orders-csv",
+        files={"file": ("orders.csv", csv_text.encode("utf-8"), "text/csv")},
+    )
+    assert response.status_code == 400
+    assert "payment_fee" in response.json()["detail"]

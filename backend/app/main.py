@@ -1,8 +1,9 @@
 ﻿from decimal import Decimal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, File, HTTPException, UploadFile
 
 from app.schemas.order import OrderFinancialData
+from app.services.csv_import import parse_orders_csv
 from app.services.profit_engine import (
     calculate_order_financials,
     calculate_batch_summary,
@@ -44,3 +45,23 @@ def calculate_batch_summary_endpoint(orders: list[OrderFinancialData]):
 @app.post("/calculate-ad-waste")
 def calculate_ad_waste_endpoint(orders: list[OrderFinancialData]):
     return to_text(calculate_ad_waste(orders))
+
+
+@app.post("/upload-orders-csv")
+async def upload_orders_csv(file: UploadFile = File(...)):
+    content = await file.read()
+
+    try:
+        text = content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise HTTPException(status_code=400, detail="File must be a text CSV file")
+
+    try:
+        orders = parse_orders_csv(text)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    return {
+        "summary": to_text(calculate_batch_summary(orders)),
+        "ad_waste": to_text(calculate_ad_waste(orders)),
+    }
