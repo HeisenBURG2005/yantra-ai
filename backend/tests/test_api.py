@@ -141,3 +141,33 @@ def test_upload_csv_with_missing_column_is_rejected():
     )
     assert response.status_code == 400
     assert "payment_fee" in response.json()["detail"]
+
+
+def test_web_page_loads():
+    response = client.get("/app")
+    assert response.status_code == 200
+    assert "yantra.ai" in response.text
+    assert "/upload-orders-csv" in response.text
+
+
+def test_upload_csv_lists_loss_making_orders():
+    csv_text = "\n".join([
+        CSV_HEADER,
+        "ORD001,delivered,1499,500,250,80,30,20,200",
+        "ORD002,rto,1499,500,250,80,30,0,",
+    ])
+    response = client.post(
+        "/upload-orders-csv",
+        files={"file": ("orders.csv", csv_text.encode("utf-8"), "text/csv")},
+    )
+    assert response.status_code == 200
+    losses = response.json()["loss_making_orders"]
+    assert len(losses) == 1
+    assert losses[0]["order_id"] == "ORD002"
+    assert Decimal(losses[0]["actual_profit"]) == Decimal("-860")
+
+
+def test_web_page_has_loss_section():
+    response = client.get("/app")
+    assert "loss-title" in response.text
+    assert "showLosses" in response.text

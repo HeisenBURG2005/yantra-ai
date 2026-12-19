@@ -172,3 +172,19 @@ def calculate_ad_waste(orders):
         "ad_waste_percent": ad_waste_percent,
     }
 
+
+
+def find_loss_making_orders(orders):
+    losses = []
+
+    for order in orders:
+        result = calculate_order_financials(order)
+        if result["actual_profit"] < 0:
+            losses.append({
+                "order_id": result["order_id"],
+                "fulfillment_status": result["fulfillment_status"],
+                "actual_profit": result["actual_profit"],
+            })
+
+    losses.sort(key=lambda item: item["actual_profit"])
+    return losses

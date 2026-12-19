@@ -1,12 +1,16 @@
 ﻿from decimal import Decimal
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import HTMLResponse
+
+from app.web_page import PAGE
 
 from app.schemas.order import OrderFinancialData
 from app.services.csv_import import parse_orders_csv
 from app.services.profit_engine import (
     calculate_order_financials,
     calculate_batch_summary,
+    find_loss_making_orders,
     calculate_ad_waste,
 )
 
@@ -64,4 +68,12 @@ async def upload_orders_csv(file: UploadFile = File(...)):
     return {
         "summary": to_text(calculate_batch_summary(orders)),
         "ad_waste": to_text(calculate_ad_waste(orders)),
+        "loss_making_orders": [to_text(item) for item in find_loss_making_orders(orders)],
     }
+
+
+
+@app.get("/app", response_class=HTMLResponse)
+def web_app():
+    return PAGE
+
