@@ -233,3 +233,13 @@ def test_web_page_has_product_section():
     response = client.get("/app")
     assert "product-title" in response.text
     assert "showProducts" in response.text
+
+
+def test_upload_too_large_file_is_rejected():
+    big_file = b"a" * (5 * 1024 * 1024 + 1)
+    response = client.post(
+        "/upload-orders-csv",
+        files={"file": ("big.csv", big_file, "text/csv")},
+    )
+    assert response.status_code == 413
+    assert "too large" in response.json()["detail"]

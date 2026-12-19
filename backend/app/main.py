@@ -23,6 +23,9 @@ app = FastAPI(
 )
 
 
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+
+
 def to_text(result):
     return {
         key: str(value) if isinstance(value, Decimal) else value
@@ -55,7 +58,9 @@ def calculate_ad_waste_endpoint(orders: list[OrderFinancialData]):
 
 @app.post("/upload-orders-csv")
 async def upload_orders_csv(file: UploadFile = File(...)):
-    content = await file.read()
+    content = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="File is too large (maximum 5 MB)")
 
     try:
         text = content.decode("utf-8-sig")
@@ -80,6 +85,7 @@ async def upload_orders_csv(file: UploadFile = File(...)):
 @app.get("/app", response_class=HTMLResponse)
 def web_app():
     return PAGE
+
 
 
 
