@@ -1,0 +1,126 @@
+﻿from decimal import Decimal
+from app.schemas.order import OrderFinancialData
+def calculate_profit(
+    selling_price,
+    product_cost,
+    advertising_cost,
+    shipping_cost,
+    packaging_cost,
+    payment_fee
+):
+    total_cost = (
+        product_cost
+        + advertising_cost
+        + shipping_cost
+        + packaging_cost
+        + payment_fee
+    )
+
+    profit = selling_price - total_cost
+
+    return {
+        "selling_price": selling_price,
+        "total_cost": total_cost,
+        "actual_profit": profit
+    }
+def calculate_order_profit(
+    order_status,
+    selling_price,
+    product_cost,
+    advertising_cost,
+    shipping_cost,
+    packaging_cost,
+    payment_fee,
+    rto_shipping_cost=0
+):
+    if order_status == "delivered":
+        revenue = selling_price
+        total_cost = (
+            product_cost
+            + advertising_cost
+            + shipping_cost
+            + packaging_cost
+            + payment_fee
+        )
+
+    elif order_status == "rto":
+        revenue = Decimal("0")
+        total_cost = (
+            advertising_cost
+            + shipping_cost
+            + packaging_cost
+            + rto_shipping_cost
+        )
+
+    else:
+        raise ValueError("Invalid order status")
+
+    return {
+        "order_status": order_status,
+        "revenue": revenue,
+        "total_cost": total_cost,
+        "actual_profit": revenue - total_cost
+    }
+def calculate_refund_profit(
+    refund_amount,
+    product_cost,
+    advertising_cost,
+    shipping_cost,
+    packaging_cost,
+    payment_fee,
+    return_shipping_cost=0
+):
+    revenue = Decimal("0")
+
+    total_cost = (
+        product_cost
+        + advertising_cost
+        + shipping_cost
+        + packaging_cost
+        + payment_fee
+        + return_shipping_cost
+    )
+
+    actual_profit = revenue - total_cost
+
+    return {
+        "order_status": "refunded",
+        "refund_amount": refund_amount,
+        "revenue": revenue,
+        "total_cost": total_cost,
+        "actual_profit": actual_profit
+    }
+def calculate_order_financials(order: OrderFinancialData):
+
+    # Calculate revenue
+    if order.fulfillment_status == "delivered":
+        revenue = order.selling_price - order.refund_amount
+    else:
+        revenue = Decimal("0")
+
+    # Calculate inventory cost not recovered
+    product_cost_incurred = (
+        order.product_cost - order.inventory_recovered_value
+    )
+
+    # Calculate total expenses
+    total_cost = (
+        product_cost_incurred
+        + order.advertising_cost
+        + order.shipping_cost
+        + order.packaging_cost
+        + order.payment_fee
+        - order.payment_fee_refunded
+        + order.return_shipping_cost
+    )
+
+    actual_profit = revenue - total_cost
+
+    return {
+        "order_id": order.order_id,
+        "fulfillment_status": order.fulfillment_status,
+        "revenue": revenue,
+        "total_cost": total_cost,
+        "actual_profit": actual_profit
+    }
+

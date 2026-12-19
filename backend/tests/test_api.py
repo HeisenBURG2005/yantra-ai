@@ -1,0 +1,46 @@
+﻿from fastapi.testclient import TestClient
+
+from app.main import app
+
+client = TestClient(app)
+
+
+def test_calculate_rto_order_endpoint():
+    response = client.post(
+        "/calculate-order-profit",
+        json={
+            "order_id": "ORD002",
+            "fulfillment_status": "rto",
+            "selling_price": 1499,
+            "product_cost": 500,
+            "advertising_cost": 250,
+            "shipping_cost": 80,
+            "packaging_cost": 30,
+            "payment_fee": 0,
+            "return_shipping_cost": 80,
+            "inventory_recovered_value": 500,
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["revenue"] == "0"
+    assert data["total_cost"] == "440"
+    assert data["actual_profit"] == "-440"
+
+
+def test_refund_bigger_than_price_is_rejected():
+    response = client.post(
+        "/calculate-order-profit",
+        json={
+            "order_id": "ORD003",
+            "fulfillment_status": "delivered",
+            "selling_price": 1499,
+            "product_cost": 500,
+            "advertising_cost": 250,
+            "shipping_cost": 80,
+            "packaging_cost": 30,
+            "payment_fee": 20,
+            "refund_amount": 2000,
+        },
+    )
+    assert response.status_code == 422
