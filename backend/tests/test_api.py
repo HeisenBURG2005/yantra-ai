@@ -272,3 +272,17 @@ def logged_in(isolated_database):
     client.post(
         "/signup", json={"email": "tester@shop.com", "password": "strong-pass-1"}
     )
+
+
+def test_web_page_has_login_box():
+    response = client.get("/app")
+    assert "auth-panel" in response.text
+    assert "/signup" in response.text
+    assert "/login" in response.text
+    assert "/logout" in response.text
+    assert "/me" in response.text
+
+
+def test_web_page_never_uses_inner_html():
+    response = client.get("/app")
+    assert "innerHTML" not in response.text

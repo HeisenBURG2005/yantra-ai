@@ -6,8 +6,10 @@
 <title>yantra.ai</title>
 <style>
 body { font-family: Arial, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #222; }
+[hidden] { display: none !important; }
 h1 { margin-bottom: 4px; }
 button { padding: 8px 16px; margin-left: 8px; cursor: pointer; }
+input[type=email], input[type=password] { padding: 8px; width: 280px; max-width: 100%; }
 table { border-collapse: collapse; width: 100%; margin-top: 12px; }
 td { border-bottom: 1px solid #ddd; padding: 10px 6px; }
 td:last-child { text-align: right; font-weight: bold; }
@@ -17,6 +19,17 @@ td:last-child { text-align: right; font-weight: bold; }
 </head>
 <body>
 <h1>yantra.ai</h1>
+
+<div id="auth-panel" hidden>
+<p>Log in or create an account to see your real profit and your wasted ad money.</p>
+<p><input type="email" id="email" placeholder="Email" autocomplete="username"></p>
+<p><input type="password" id="password" placeholder="Password (at least 8 characters)" autocomplete="current-password"></p>
+<p><button id="login-btn" style="margin-left:0">Log in</button><button id="signup-btn">Sign up</button></p>
+<p id="auth-error" class="error"></p>
+</div>
+
+<div id="app-panel" hidden>
+<p><span id="who"></span><button id="logout-btn">Log out</button></p>
 <p>Upload your orders CSV to see your real profit and your wasted ad money.</p>
 <input type="file" id="file" accept=".csv">
 <button id="go">Calculate</button>
@@ -31,6 +44,8 @@ td:last-child { text-align: right; font-weight: bold; }
 <h3>My uploads</h3>
 <p id="uploads-empty"></p>
 <table id="uploads"></table>
+</div>
+
 <script>
 const RUPEE = "\u20B9";
 const ROWS = [
@@ -47,6 +62,10 @@ const ROWS = [
   ["Real ROAS (after RTO and refunds)", d => d.efficiency.real_roas],
   ["Profit margin", d => d.efficiency.profit_margin_percent + "%"]
 ];
+
+function show(id, visible) {
+  document.getElementById(id).hidden = !visible;
+}
 
 function addRow(table, leftText, rightText) {
   const tr = document.createElement("tr");
@@ -72,6 +91,75 @@ function clearResults() {
   document.getElementById("loss").textContent = "";
   document.getElementById("product-title").textContent = "";
   document.getElementById("product").textContent = "";
+}
+
+function showAuth(message) {
+  clearResults();
+  document.getElementById("uploads").textContent = "";
+  document.getElementById("uploads-empty").textContent = "";
+  document.getElementById("who").textContent = "";
+  show("auth-panel", true);
+  show("app-panel", false);
+  document.getElementById("auth-error").textContent = message;
+}
+
+function showApp(email) {
+  document.getElementById("who").textContent = "Logged in as " + email;
+  document.getElementById("auth-error").textContent = "";
+  document.getElementById("password").value = "";
+  show("auth-panel", false);
+  show("app-panel", true);
+  loadUploads();
+}
+
+async function checkLogin() {
+  let resp;
+  try {
+    resp = await fetch("/me");
+  } catch (e) {
+    showAuth("Could not reach the server.");
+    return;
+  }
+  if (resp.ok) {
+    const me = await resp.json();
+    showApp(me.email);
+  } else {
+    showAuth("");
+  }
+}
+
+async function sendCredentials(path) {
+  const authError = document.getElementById("auth-error");
+  authError.textContent = "";
+  const payload = {
+    email: document.getElementById("email").value,
+    password: document.getElementById("password").value
+  };
+  let resp;
+  try {
+    resp = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+  } catch (e) {
+    authError.textContent = "Could not reach the server.";
+    return;
+  }
+  const data = await resp.json();
+  if (!resp.ok) {
+    authError.textContent = typeof data.detail === "string" ? data.detail : "Please check your email and password.";
+    return;
+  }
+  showApp(data.email);
+}
+
+async function logOut() {
+  try {
+    await fetch("/logout", { method: "POST" });
+  } catch (e) {
+  }
+  showAuth("");
 }
 
 function showLosses(data) {
@@ -122,6 +210,10 @@ async function loadUploads() {
     empty.textContent = "Could not load your uploads.";
     return;
   }
+  if (resp.status === 401) {
+    showAuth("Please log in again.");
+    return;
+  }
   if (!resp.ok) {
     empty.textContent = "Could not load your uploads.";
     return;
@@ -157,6 +249,10 @@ async function openUpload(id) {
     err.textContent = "Could not reach the server.";
     return;
   }
+  if (resp.status === 401) {
+    showAuth("Please log in again.");
+    return;
+  }
   const data = await resp.json();
   if (!resp.ok) {
     err.textContent = typeof data.detail === "string" ? data.detail : "This upload could not be opened.";
@@ -165,6 +261,15 @@ async function openUpload(id) {
   showResult(data);
   window.scrollTo(0, 0);
 }
+
+document.getElementById("login-btn").onclick = () => sendCredentials("/login");
+document.getElementById("signup-btn").onclick = () => sendCredentials("/signup");
+document.getElementById("logout-btn").onclick = () => logOut();
+document.getElementById("password").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    sendCredentials("/login");
+  }
+});
 
 document.getElementById("go").onclick = async () => {
   clearResults();
@@ -186,6 +291,10 @@ document.getElementById("go").onclick = async () => {
     err.textContent = "Could not reach the server.";
     return;
   }
+  if (resp.status === 401) {
+    showAuth("Please log in again.");
+    return;
+  }
 
   const data = await resp.json();
   if (!resp.ok) {
@@ -198,7 +307,7 @@ document.getElementById("go").onclick = async () => {
   loadUploads();
 };
 
-loadUploads();
+checkLogin();
 </script>
 </body>
 </html>"""
