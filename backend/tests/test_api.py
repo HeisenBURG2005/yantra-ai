@@ -255,3 +255,10 @@ def test_sample_csv_download():
 def test_web_page_has_sample_link():
     response = client.get("/app")
     assert "/sample-orders.csv" in response.text
+
+
+def test_web_page_has_my_uploads_section():
+    response = client.get("/app")
+    assert "My uploads" in response.text
+    assert "loadUploads" in response.text
+    assert "/uploads/" in response.text

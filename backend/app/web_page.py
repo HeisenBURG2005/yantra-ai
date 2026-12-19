@@ -8,10 +8,11 @@
 body { font-family: Arial, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #222; }
 h1 { margin-bottom: 4px; }
 button { padding: 8px 16px; margin-left: 8px; cursor: pointer; }
-table { border-collapse: collapse; width: 100%; margin-top: 24px; }
+table { border-collapse: collapse; width: 100%; margin-top: 12px; }
 td { border-bottom: 1px solid #ddd; padding: 10px 6px; }
 td:last-child { text-align: right; font-weight: bold; }
 .error { color: #b00020; margin-top: 16px; }
+.view { padding: 4px 10px; margin: 0; }
 </style>
 </head>
 <body>
@@ -21,11 +22,15 @@ td:last-child { text-align: right; font-weight: bold; }
 <button id="go">Calculate</button>
 <p><a href="/sample-orders.csv">Download sample CSV</a></p>
 <p id="error" class="error"></p>
+<h3 id="result-title"></h3>
 <table id="result"></table>
 <h3 id="loss-title"></h3>
 <table id="loss"></table>
 <h3 id="product-title"></h3>
 <table id="product"></table>
+<h3>My uploads</h3>
+<p id="uploads-empty"></p>
+<table id="uploads"></table>
 <script>
 const RUPEE = "\u20B9";
 const ROWS = [
@@ -43,6 +48,32 @@ const ROWS = [
   ["Profit margin", d => d.efficiency.profit_margin_percent + "%"]
 ];
 
+function addRow(table, leftText, rightText) {
+  const tr = document.createElement("tr");
+  const left = document.createElement("td");
+  const right = document.createElement("td");
+  left.textContent = leftText;
+  right.textContent = rightText;
+  tr.appendChild(left);
+  tr.appendChild(right);
+  table.appendChild(tr);
+}
+
+function money(text) {
+  const sign = text.startsWith("-") ? "-" : "";
+  return sign + RUPEE + text.replace("-", "");
+}
+
+function clearResults() {
+  document.getElementById("error").textContent = "";
+  document.getElementById("result-title").textContent = "";
+  document.getElementById("result").textContent = "";
+  document.getElementById("loss-title").textContent = "";
+  document.getElementById("loss").textContent = "";
+  document.getElementById("product-title").textContent = "";
+  document.getElementById("product").textContent = "";
+}
+
 function showLosses(data) {
   const title = document.getElementById("loss-title");
   const lossTable = document.getElementById("loss");
@@ -53,41 +84,91 @@ function showLosses(data) {
   }
   title.textContent = "Loss-making orders (" + losses.length + ")";
   for (const item of losses) {
-    const tr = document.createElement("tr");
-    const left = document.createElement("td");
-    const right = document.createElement("td");
-    left.textContent = item.order_id + " (" + item.fulfillment_status.toUpperCase() + ")";
-    right.textContent = "-" + RUPEE + item.actual_profit.replace("-", "");
-    tr.appendChild(left);
-    tr.appendChild(right);
-    lossTable.appendChild(tr);
+    addRow(lossTable, item.order_id + " (" + item.fulfillment_status.toUpperCase() + ")", money(item.actual_profit));
   }
 }
+
 function showProducts(data) {
   const title = document.getElementById("product-title");
   const productTable = document.getElementById("product");
   title.textContent = "Profit by product";
   for (const item of data.product_report) {
+    addRow(productTable, item.product_name + " (" + item.orders + " orders, " + item.rto_orders + " RTO)", money(item.actual_profit));
+  }
+}
+
+function showResult(data) {
+  clearResults();
+  if (data.filename) {
+    document.getElementById("result-title").textContent = "Results for " + data.filename;
+  }
+  const table = document.getElementById("result");
+  for (const [label, getValue] of ROWS) {
+    addRow(table, label, getValue(data));
+  }
+  showLosses(data);
+  showProducts(data);
+}
+
+async function loadUploads() {
+  const table = document.getElementById("uploads");
+  const empty = document.getElementById("uploads-empty");
+  table.textContent = "";
+  empty.textContent = "";
+  let resp;
+  try {
+    resp = await fetch("/uploads");
+  } catch (e) {
+    empty.textContent = "Could not load your uploads.";
+    return;
+  }
+  if (!resp.ok) {
+    empty.textContent = "Could not load your uploads.";
+    return;
+  }
+  const items = await resp.json();
+  if (items.length === 0) {
+    empty.textContent = "No uploads yet.";
+    return;
+  }
+  for (const item of items) {
     const tr = document.createElement("tr");
     const left = document.createElement("td");
     const right = document.createElement("td");
-    left.textContent = item.product_name + " (" + item.orders + " orders, " + item.rto_orders + " RTO)";
-    const sign = item.actual_profit.startsWith("-") ? "-" : "";
-    right.textContent = sign + RUPEE + item.actual_profit.replace("-", "");
+    left.textContent = item.filename + " (" + item.order_count + " orders) - " + new Date(item.created_at + "Z").toLocaleString();
+    const button = document.createElement("button");
+    button.className = "view";
+    button.textContent = "View";
+    button.onclick = () => openUpload(item.id);
+    right.appendChild(button);
     tr.appendChild(left);
     tr.appendChild(right);
-    productTable.appendChild(tr);
+    table.appendChild(tr);
   }
 }
-document.getElementById("go").onclick = async () => {
+
+async function openUpload(id) {
+  clearResults();
   const err = document.getElementById("error");
-  const table = document.getElementById("result");
-  err.textContent = "";
-  table.textContent = "";
-  document.getElementById("loss").textContent = "";
-  document.getElementById("loss-title").textContent = "";
-  document.getElementById("product").textContent = "";
-  document.getElementById("product-title").textContent = "";
+  let resp;
+  try {
+    resp = await fetch("/uploads/" + id);
+  } catch (e) {
+    err.textContent = "Could not reach the server.";
+    return;
+  }
+  const data = await resp.json();
+  if (!resp.ok) {
+    err.textContent = typeof data.detail === "string" ? data.detail : "This upload could not be opened.";
+    return;
+  }
+  showResult(data);
+  window.scrollTo(0, 0);
+}
+
+document.getElementById("go").onclick = async () => {
+  clearResults();
+  const err = document.getElementById("error");
 
   const file = document.getElementById("file").files[0];
   if (!file) {
@@ -112,23 +193,12 @@ document.getElementById("go").onclick = async () => {
     return;
   }
 
-  showLosses(data);
-  showProducts(data);
-  for (const [label, getValue] of ROWS) {
-    const tr = document.createElement("tr");
-    const left = document.createElement("td");
-    const right = document.createElement("td");
-    left.textContent = label;
-    right.textContent = getValue(data);
-    tr.appendChild(left);
-    tr.appendChild(right);
-    table.appendChild(tr);
-  }
+  data.filename = file.name;
+  showResult(data);
+  loadUploads();
 };
+
+loadUploads();
 </script>
 </body>
 </html>"""
-
-
-
-
