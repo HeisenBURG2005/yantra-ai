@@ -1,13 +1,25 @@
-﻿from fastapi import FastAPI
+﻿from decimal import Decimal
+
+from fastapi import FastAPI
 
 from app.schemas.order import OrderFinancialData
-from app.services.profit_engine import calculate_order_financials
+from app.services.profit_engine import (
+    calculate_order_financials,
+    calculate_batch_summary,
+)
 
 app = FastAPI(
     title="yantra.ai",
     description="D2C Profitability Intelligence Platform",
     version="1.0.0"
 )
+
+
+def to_text(result):
+    return {
+        key: str(value) if isinstance(value, Decimal) else value
+        for key, value in result.items()
+    }
 
 
 @app.get("/")
@@ -20,5 +32,9 @@ def home():
 
 @app.post("/calculate-order-profit")
 def calculate_order_profit_endpoint(order: OrderFinancialData):
-    result = calculate_order_financials(order)
-    return {key: str(value) for key, value in result.items()}
+    return to_text(calculate_order_financials(order))
+
+
+@app.post("/calculate-batch-summary")
+def calculate_batch_summary_endpoint(orders: list[OrderFinancialData]):
+    return to_text(calculate_batch_summary(orders))

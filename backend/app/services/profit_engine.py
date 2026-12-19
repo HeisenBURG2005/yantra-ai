@@ -124,3 +124,29 @@ def calculate_order_financials(order: OrderFinancialData):
         "actual_profit": actual_profit
     }
 
+
+
+def calculate_batch_summary(orders):
+    total_revenue = Decimal("0")
+    total_cost = Decimal("0")
+    delivered_count = 0
+    rto_count = 0
+
+    for order in orders:
+        result = calculate_order_financials(order)
+        total_revenue += result["revenue"]
+        total_cost += result["total_cost"]
+
+        if order.fulfillment_status == "delivered":
+            delivered_count += 1
+        else:
+            rto_count += 1
+
+    return {
+        "order_count": len(orders),
+        "delivered_count": delivered_count,
+        "rto_count": rto_count,
+        "total_revenue": total_revenue,
+        "total_cost": total_cost,
+        "total_profit": total_revenue - total_cost,
+    }

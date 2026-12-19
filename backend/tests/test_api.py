@@ -44,3 +44,40 @@ def test_refund_bigger_than_price_is_rejected():
         },
     )
     assert response.status_code == 422
+
+
+def test_batch_summary_endpoint():
+    response = client.post(
+        "/calculate-batch-summary",
+        json=[
+            {
+                "order_id": "ORD002",
+                "fulfillment_status": "rto",
+                "selling_price": 1499,
+                "product_cost": 500,
+                "advertising_cost": 250,
+                "shipping_cost": 80,
+                "packaging_cost": 30,
+                "payment_fee": 0,
+                "return_shipping_cost": 80,
+                "inventory_recovered_value": 500,
+            },
+            {
+                "order_id": "ORD001",
+                "fulfillment_status": "delivered",
+                "selling_price": 1499,
+                "product_cost": 500,
+                "advertising_cost": 250,
+                "shipping_cost": 80,
+                "packaging_cost": 30,
+                "payment_fee": 20,
+                "refund_amount": 200,
+            },
+        ],
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["order_count"] == 2
+    assert data["total_revenue"] == "1299"
+    assert data["total_cost"] == "1320"
+    assert data["total_profit"] == "-21"
