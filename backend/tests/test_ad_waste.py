@@ -32,3 +32,13 @@ def test_ad_waste_with_no_orders():
     result = calculate_ad_waste([])
     assert result["total_ad_spend"] == Decimal("0")
     assert result["ad_waste_percent"] == Decimal("0")
+
+
+def test_ad_waste_percent_is_rounded_to_two_decimals():
+    orders = [
+        make_order("ORD001", "delivered", "100"),
+        make_order("ORD002", "delivered", "100"),
+        make_order("ORD003", "rto", "100"),
+    ]
+    result = calculate_ad_waste(orders)
+    assert result["ad_waste_percent"] == Decimal("33.33")

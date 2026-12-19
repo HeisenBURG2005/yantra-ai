@@ -162,7 +162,7 @@ def calculate_ad_waste(orders):
             ad_spend_on_rto_orders += order.advertising_cost
 
     if total_ad_spend > 0:
-        ad_waste_percent = ad_spend_on_rto_orders / total_ad_spend * Decimal("100")
+        ad_waste_percent = (ad_spend_on_rto_orders / total_ad_spend * Decimal("100")).quantize(Decimal("0.01"))
     else:
         ad_waste_percent = Decimal("0")
 
@@ -171,3 +171,4 @@ def calculate_ad_waste(orders):
         "ad_spend_on_rto_orders": ad_spend_on_rto_orders,
         "ad_waste_percent": ad_waste_percent,
     }
+
