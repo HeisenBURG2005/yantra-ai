@@ -150,3 +150,24 @@ def calculate_batch_summary(orders):
         "total_cost": total_cost,
         "total_profit": total_revenue - total_cost,
     }
+
+
+def calculate_ad_waste(orders):
+    total_ad_spend = Decimal("0")
+    ad_spend_on_rto_orders = Decimal("0")
+
+    for order in orders:
+        total_ad_spend += order.advertising_cost
+        if order.fulfillment_status == "rto":
+            ad_spend_on_rto_orders += order.advertising_cost
+
+    if total_ad_spend > 0:
+        ad_waste_percent = ad_spend_on_rto_orders / total_ad_spend * Decimal("100")
+    else:
+        ad_waste_percent = Decimal("0")
+
+    return {
+        "total_ad_spend": total_ad_spend,
+        "ad_spend_on_rto_orders": ad_spend_on_rto_orders,
+        "ad_waste_percent": ad_waste_percent,
+    }
