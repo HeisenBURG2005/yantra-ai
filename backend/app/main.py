@@ -20,6 +20,7 @@ from app.services.profit_engine import (
     calculate_ad_waste,
 )
 from app.services.upload_store import get_upload, list_uploads, save_upload
+from app.auth_routes import router as auth_router
 from app.web_page import PAGE
 
 
@@ -35,6 +36,8 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+app.include_router(auth_router)
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 BUSINESS_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -155,3 +158,4 @@ def sample_orders_csv():
         media_type="text/csv",
         headers={"Content-Disposition": 'attachment; filename="sample_orders.csv"'},
     )
+
