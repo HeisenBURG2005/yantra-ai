@@ -2,8 +2,6 @@
 
 from app.main import app
 
-client = TestClient(app)
-
 CSV_TEXT = "\n".join([
     "order_id,fulfillment_status,selling_price,product_cost,advertising_cost,"
     "shipping_cost,packaging_cost,payment_fee,refund_amount",
@@ -12,21 +10,29 @@ CSV_TEXT = "\n".join([
 ])
 
 
-def upload(business_id=None, text=CSV_TEXT):
-    headers = {"X-Business-ID": business_id} if business_id else {}
+def logged_in_client(email):
+    client = TestClient(app)
+    response = client.post(
+        "/signup", json={"email": email, "password": "strong-pass-1"}
+    )
+    assert response.status_code == 200
+    return client
+
+
+def upload(client, text=CSV_TEXT):
     return client.post(
         "/upload-orders-csv",
         files={"file": ("orders.csv", text.encode("utf-8"), "text/csv")},
-        headers=headers,
     )
 
 
 def test_upload_is_saved_and_listed():
-    response = upload("shop-a")
+    shop_a = logged_in_client("a@shop.com")
+    response = upload(shop_a)
     assert response.status_code == 200
     upload_id = response.json()["upload_id"]
 
-    listing = client.get("/uploads", headers={"X-Business-ID": "shop-a"}).json()
+    listing = shop_a.get("/uploads").json()
     assert len(listing) == 1
     assert listing[0]["id"] == upload_id
     assert listing[0]["filename"] == "orders.csv"
@@ -34,44 +40,39 @@ def test_upload_is_saved_and_listed():
 
 
 def test_saved_result_matches_the_upload():
-    upload_id = upload("shop-a").json()["upload_id"]
-    saved = client.get(
-        f"/uploads/{upload_id}", headers={"X-Business-ID": "shop-a"}
-    ).json()
+    shop_a = logged_in_client("a@shop.com")
+    upload_id = upload(shop_a).json()["upload_id"]
+    saved = shop_a.get(f"/uploads/{upload_id}").json()
     assert saved["summary"]["total_profit"] == "-441"
     assert saved["filename"] == "orders.csv"
 
 
 def test_other_business_cannot_see_upload():
-    upload_id = upload("shop-a").json()["upload_id"]
+    shop_a = logged_in_client("a@shop.com")
+    shop_b = logged_in_client("b@shop.com")
+    upload_id = upload(shop_a).json()["upload_id"]
 
-    listing = client.get("/uploads", headers={"X-Business-ID": "shop-b"}).json()
-    assert listing == []
-
-    response = client.get(
-        f"/uploads/{upload_id}", headers={"X-Business-ID": "shop-b"}
-    )
-    assert response.status_code == 404
+    assert shop_b.get("/uploads").json() == []
+    assert shop_b.get(f"/uploads/{upload_id}").status_code == 404
+    assert len(shop_a.get("/uploads").json()) == 1
 
 
-def test_default_business_is_used_without_header():
-    upload()
-    listing = client.get("/uploads").json()
-    assert len(listing) == 1
-
-
-def test_invalid_business_id_is_rejected():
-    response = client.get("/uploads", headers={"X-Business-ID": "bad id!"})
-    assert response.status_code == 400
+def test_uploads_need_login():
+    stranger = TestClient(app)
+    assert upload(stranger).status_code == 401
+    assert stranger.get("/uploads").status_code == 401
+    assert stranger.get("/uploads/1").status_code == 401
 
 
 def test_missing_upload_is_404():
-    response = client.get("/uploads/9999", headers={"X-Business-ID": "shop-a"})
-    assert response.status_code == 404
+    shop_a = logged_in_client("a@shop.com")
+    assert shop_a.get("/uploads/9999").status_code == 404
 
 
 def test_bad_csv_is_not_saved():
-    response = upload("shop-a", text="order_id,fulfillment_status\nORD001,delivered")
+    shop_a = logged_in_client("a@shop.com")
+    response = upload(
+        shop_a, text="order_id,fulfillment_status\nORD001,delivered"
+    )
     assert response.status_code == 400
-    listing = client.get("/uploads", headers={"X-Business-ID": "shop-a"}).json()
-    assert listing == []
+    assert shop_a.get("/uploads").json() == []

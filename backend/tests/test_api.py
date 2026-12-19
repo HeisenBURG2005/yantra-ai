@@ -262,3 +262,13 @@ def test_web_page_has_my_uploads_section():
     assert "My uploads" in response.text
     assert "loadUploads" in response.text
     assert "/uploads/" in response.text
+
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def logged_in(isolated_database):
+    client.post(
+        "/signup", json={"email": "tester@shop.com", "password": "strong-pass-1"}
+    )

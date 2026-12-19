@@ -1,13 +1,14 @@
 ﻿import json
-import re
 from contextlib import asynccontextmanager
 from decimal import Decimal
 
-from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.orm import Session
 
 from app import models  # noqa: F401
+from app.auth_routes import get_current_user
+from app.auth_routes import router as auth_router
 from app.database import Base, engine, get_db
 from app.schemas.order import OrderFinancialData
 from app.services.csv_import import SAMPLE_CSV, parse_orders_csv
@@ -20,7 +21,6 @@ from app.services.profit_engine import (
     calculate_ad_waste,
 )
 from app.services.upload_store import get_upload, list_uploads, save_upload
-from app.auth_routes import router as auth_router
 from app.web_page import PAGE
 
 
@@ -40,7 +40,6 @@ app = FastAPI(
 app.include_router(auth_router)
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
-BUSINESS_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
 def to_text(result):
@@ -50,10 +49,8 @@ def to_text(result):
     }
 
 
-def get_business_id(x_business_id: str = Header(default="demo-business")):
-    if not BUSINESS_ID_PATTERN.match(x_business_id):
-        raise HTTPException(status_code=400, detail="Invalid business id")
-    return x_business_id
+def get_business_id(user=Depends(get_current_user)):
+    return user.business_id
 
 
 @app.get("/")
@@ -158,4 +155,3 @@ def sample_orders_csv():
         media_type="text/csv",
         headers={"Content-Disposition": 'attachment; filename="sample_orders.csv"'},
     )
-
