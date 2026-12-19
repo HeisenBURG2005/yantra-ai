@@ -19,6 +19,7 @@ td:last-child { text-align: right; font-weight: bold; }
 <p>Upload your orders CSV to see your real profit and your wasted ad money.</p>
 <input type="file" id="file" accept=".csv">
 <button id="go">Calculate</button>
+<p><a href="/sample-orders.csv">Download sample CSV</a></p>
 <p id="error" class="error"></p>
 <table id="result"></table>
 <h3 id="loss-title"></h3>
@@ -127,6 +128,7 @@ document.getElementById("go").onclick = async () => {
 </script>
 </body>
 </html>"""
+
 
 
 

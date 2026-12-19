@@ -61,3 +61,11 @@ def test_product_name_column_is_read():
     orders = parse_orders_csv(text)
     assert orders[0].product_name == "Kurta"
     assert orders[1].product_name is None
+
+
+def test_sample_csv_is_valid():
+    from app.services.csv_import import SAMPLE_CSV
+
+    orders = parse_orders_csv(SAMPLE_CSV)
+    assert len(orders) == 4
+    assert orders[0].product_name == "Kurta"

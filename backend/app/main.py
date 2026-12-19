@@ -1,12 +1,12 @@
 ﻿from decimal import Decimal
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 
 from app.web_page import PAGE
 
 from app.schemas.order import OrderFinancialData
-from app.services.csv_import import parse_orders_csv
+from app.services.csv_import import SAMPLE_CSV, parse_orders_csv
 from app.services.profit_engine import (
     calculate_order_financials,
     calculate_batch_summary,
@@ -89,3 +89,13 @@ def web_app():
 
 
 
+
+
+
+@app.get("/sample-orders.csv")
+def sample_orders_csv():
+    return Response(
+        content=SAMPLE_CSV,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="sample_orders.csv"'},
+    )

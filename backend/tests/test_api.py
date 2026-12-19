@@ -243,3 +243,15 @@ def test_upload_too_large_file_is_rejected():
     )
     assert response.status_code == 413
     assert "too large" in response.json()["detail"]
+
+
+def test_sample_csv_download():
+    response = client.get("/sample-orders.csv")
+    assert response.status_code == 200
+    assert "attachment" in response.headers["content-disposition"]
+    assert response.text.startswith("order_id,fulfillment_status")
+
+
+def test_web_page_has_sample_link():
+    response = client.get("/app")
+    assert "/sample-orders.csv" in response.text
