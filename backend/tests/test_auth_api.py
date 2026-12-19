@@ -82,3 +82,49 @@ def test_two_users_stay_separate(client):
 def test_fake_cookie_is_rejected(client):
     response = client.get("/me", headers={"Cookie": "yantra_session=fake-token"})
     assert response.status_code == 401
+
+
+def wrong_login(client, email="owner@shop.com"):
+    return client.post("/login", json={"email": email, "password": "wrong-pass-1"})
+
+
+def right_login(client, email="owner@shop.com"):
+    return client.post("/login", json={"email": email, "password": "strong-pass-1"})
+
+
+def test_login_is_blocked_after_five_wrong_passwords(client):
+    signup(client)
+    other = TestClient(app)
+    for _ in range(5):
+        assert wrong_login(other).status_code == 401
+    blocked = right_login(other)
+    assert blocked.status_code == 429
+    assert "Too many" in blocked.json()["detail"]
+
+
+def test_good_login_resets_the_counter(client):
+    signup(client)
+    other = TestClient(app)
+    for _ in range(4):
+        assert wrong_login(other).status_code == 401
+    assert right_login(other).status_code == 200
+    for _ in range(4):
+        assert wrong_login(other).status_code == 401
+
+
+def test_one_blocked_email_does_not_block_another(client):
+    signup(client, email="a@shop.com")
+    signup(TestClient(app), email="b@shop.com")
+    other = TestClient(app)
+    for _ in range(5):
+        wrong_login(other, "a@shop.com")
+    assert wrong_login(other, "a@shop.com").status_code == 429
+    assert right_login(other, "b@shop.com").status_code == 200
+
+
+def test_many_failures_from_one_address_are_blocked(client):
+    signup(client)
+    other = TestClient(app)
+    for number in range(20):
+        assert wrong_login(other, f"nobody{number}@shop.com").status_code == 401
+    assert right_login(other).status_code == 429
