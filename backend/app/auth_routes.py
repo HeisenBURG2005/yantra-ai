@@ -24,6 +24,7 @@ COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 LOGIN_WINDOW_SECONDS = 15 * 60
 email_limiter = FailureLimiter(max_failures=5, window_seconds=LOGIN_WINDOW_SECONDS)
 ip_limiter = FailureLimiter(max_failures=20, window_seconds=LOGIN_WINDOW_SECONDS)
+signup_limiter = FailureLimiter(max_failures=10, window_seconds=60 * 60)
 
 
 class Credentials(BaseModel):
@@ -55,9 +56,19 @@ def get_current_user(
 @router.post("/signup")
 def signup(
     credentials: Credentials,
+    request: Request,
     response: Response,
     db: Session = Depends(get_db),
 ):
+    ip_key = request.client.host if request.client else "unknown"
+
+    if signup_limiter.is_blocked(ip_key):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many sign-ups from this address. Try again later.",
+        )
+    signup_limiter.record_failure(ip_key)
+
     try:
         user = create_user(db, credentials.email, credentials.password)
     except ValueError as error:

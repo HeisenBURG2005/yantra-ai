@@ -21,6 +21,7 @@ from app.services.profit_engine import (
     calculate_ad_waste,
 )
 from app.services.upload_store import get_upload, list_uploads, save_upload
+from app.security_headers import SecurityHeadersMiddleware
 from app.web_page import PAGE
 
 
@@ -38,6 +39,7 @@ app = FastAPI(
 )
 
 app.include_router(auth_router)
+app.add_middleware(SecurityHeadersMiddleware)
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
@@ -155,3 +157,4 @@ def sample_orders_csv():
         media_type="text/csv",
         headers={"Content-Disposition": 'attachment; filename="sample_orders.csv"'},
     )
+

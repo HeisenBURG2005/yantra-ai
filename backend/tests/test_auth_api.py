@@ -128,3 +128,12 @@ def test_many_failures_from_one_address_are_blocked(client):
     for number in range(20):
         assert wrong_login(other, f"nobody{number}@shop.com").status_code == 401
     assert right_login(other).status_code == 429
+
+
+def test_too_many_signups_from_one_address_are_blocked():
+    for number in range(10):
+        response = signup(TestClient(app), email=f"user{number}@shop.com")
+        assert response.status_code == 200
+    blocked = signup(TestClient(app), email="user10@shop.com")
+    assert blocked.status_code == 429
+    assert "Too many" in blocked.json()["detail"]

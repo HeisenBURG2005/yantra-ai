@@ -3,9 +3,15 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app import models  # noqa: F401
-from app.auth_routes import email_limiter, ip_limiter
+from app.auth_routes import email_limiter, ip_limiter, signup_limiter
 from app.database import Base, get_db
 from app.main import app
+
+
+def clear_limiters():
+    email_limiter.clear()
+    ip_limiter.clear()
+    signup_limiter.clear()
 
 
 @pytest.fixture(autouse=True)
@@ -24,11 +30,9 @@ def isolated_database(tmp_path):
         finally:
             db.close()
 
-    email_limiter.clear()
-    ip_limiter.clear()
+    clear_limiters()
     app.dependency_overrides[get_db] = override_get_db
     yield
     app.dependency_overrides.clear()
-    email_limiter.clear()
-    ip_limiter.clear()
+    clear_limiters()
     test_engine.dispose()
