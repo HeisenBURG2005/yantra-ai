@@ -6,6 +6,7 @@ from app.schemas.order import OrderFinancialData
 from app.services.profit_engine import (
     calculate_order_financials,
     calculate_batch_summary,
+    calculate_ad_waste,
 )
 
 app = FastAPI(
@@ -38,3 +39,8 @@ def calculate_order_profit_endpoint(order: OrderFinancialData):
 @app.post("/calculate-batch-summary")
 def calculate_batch_summary_endpoint(orders: list[OrderFinancialData]):
     return to_text(calculate_batch_summary(orders))
+
+
+@app.post("/calculate-ad-waste")
+def calculate_ad_waste_endpoint(orders: list[OrderFinancialData]):
+    return to_text(calculate_ad_waste(orders))

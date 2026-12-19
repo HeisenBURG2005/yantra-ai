@@ -1,4 +1,5 @@
-﻿from fastapi.testclient import TestClient
+﻿from decimal import Decimal
+from fastapi.testclient import TestClient
 
 from app.main import app
 
@@ -81,3 +82,27 @@ def test_batch_summary_endpoint():
     assert data["total_revenue"] == "1299"
     assert data["total_cost"] == "1320"
     assert data["total_profit"] == "-21"
+
+
+def test_ad_waste_endpoint():
+    order = {
+        "selling_price": 1499,
+        "product_cost": 500,
+        "advertising_cost": 250,
+        "shipping_cost": 80,
+        "packaging_cost": 30,
+        "payment_fee": 0,
+    }
+    response = client.post(
+        "/calculate-ad-waste",
+        json=[
+            {**order, "order_id": "ORD001", "fulfillment_status": "delivered"},
+            {**order, "order_id": "ORD002", "fulfillment_status": "rto"},
+        ],
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total_ad_spend"] == "500"
+    assert data["ad_spend_on_rto_orders"] == "250"
+    assert Decimal(data["ad_waste_percent"]) == Decimal("50")
+
