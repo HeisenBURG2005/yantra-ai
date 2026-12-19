@@ -188,3 +188,30 @@ def find_loss_making_orders(orders):
 
     losses.sort(key=lambda item: item["actual_profit"])
     return losses
+
+
+def calculate_efficiency(orders):
+    summary = calculate_batch_summary(orders)
+    total_ad_spend = sum((o.advertising_cost for o in orders), Decimal("0"))
+    gross_sales = sum((o.selling_price for o in orders), Decimal("0"))
+    cents = Decimal("0.01")
+
+    if total_ad_spend > 0:
+        reported_roas = (gross_sales / total_ad_spend).quantize(cents)
+        real_roas = (summary["total_revenue"] / total_ad_spend).quantize(cents)
+    else:
+        reported_roas = Decimal("0.00")
+        real_roas = Decimal("0.00")
+
+    if summary["total_revenue"] > 0:
+        profit_margin_percent = (
+            summary["total_profit"] / summary["total_revenue"] * Decimal("100")
+        ).quantize(cents)
+    else:
+        profit_margin_percent = Decimal("0.00")
+
+    return {
+        "reported_roas": reported_roas,
+        "real_roas": real_roas,
+        "profit_margin_percent": profit_margin_percent,
+    }

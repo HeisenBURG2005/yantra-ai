@@ -34,7 +34,10 @@ const ROWS = [
   ["Actual profit", d => RUPEE + d.summary.total_profit],
   ["Total ad spend", d => RUPEE + d.ad_waste.total_ad_spend],
   ["Ad spend wasted on RTO", d => RUPEE + d.ad_waste.ad_spend_on_rto_orders],
-  ["Ad waste", d => d.ad_waste.ad_waste_percent + "%"]
+  ["Ad waste", d => d.ad_waste.ad_waste_percent + "%"],
+  ["Reported ROAS (before RTO and refunds)", d => d.efficiency.reported_roas],
+  ["Real ROAS (after RTO and refunds)", d => d.efficiency.real_roas],
+  ["Profit margin", d => d.efficiency.profit_margin_percent + "%"]
 ];
 
 function showLosses(data) {
@@ -103,4 +106,5 @@ document.getElementById("go").onclick = async () => {
 </script>
 </body>
 </html>"""
+
 

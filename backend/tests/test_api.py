@@ -171,3 +171,26 @@ def test_web_page_has_loss_section():
     response = client.get("/app")
     assert "loss-title" in response.text
     assert "showLosses" in response.text
+
+
+def test_upload_csv_has_efficiency_numbers():
+    csv_text = "\n".join([
+        CSV_HEADER,
+        "ORD001,delivered,1499,500,250,80,30,20,200",
+        "ORD002,rto,1499,500,250,80,30,0,",
+    ])
+    response = client.post(
+        "/upload-orders-csv",
+        files={"file": ("orders.csv", csv_text.encode("utf-8"), "text/csv")},
+    )
+    assert response.status_code == 200
+    efficiency = response.json()["efficiency"]
+    assert Decimal(efficiency["reported_roas"]) == Decimal("6.00")
+    assert Decimal(efficiency["real_roas"]) == Decimal("2.60")
+    assert Decimal(efficiency["profit_margin_percent"]) == Decimal("-33.95")
+
+
+def test_web_page_shows_roas_and_margin():
+    response = client.get("/app")
+    assert "real_roas" in response.text
+    assert "profit_margin_percent" in response.text
