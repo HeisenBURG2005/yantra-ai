@@ -1,0 +1,42 @@
+﻿from decimal import Decimal
+
+import pytest
+
+from app.services.csv_import import parse_orders_csv
+
+HEADER = (
+    "order_id,fulfillment_status,selling_price,product_cost,"
+    "advertising_cost,shipping_cost,packaging_cost,payment_fee,refund_amount"
+)
+
+
+def test_parse_valid_csv():
+    text = "\n".join([
+        HEADER,
+        "ORD001,delivered,1499,500,250,80,30,20,200",
+        "ORD002,rto,1499,500,250,80,30,0,",
+    ])
+    orders = parse_orders_csv(text)
+    assert len(orders) == 2
+    assert orders[0].refund_amount == Decimal("200")
+    assert orders[1].fulfillment_status == "rto"
+    assert orders[1].refund_amount == Decimal("0")
+
+
+def test_missing_column_is_reported():
+    text = "\n".join([
+        "order_id,fulfillment_status,selling_price",
+        "ORD001,delivered,1499",
+    ])
+    with pytest.raises(ValueError, match="payment_fee"):
+        parse_orders_csv(text)
+
+
+def test_bad_row_reports_row_number():
+    text = "\n".join([
+        HEADER,
+        "ORD001,delivered,1499,500,250,80,30,20,200",
+        "ORD002,delivered,1499,500,250,80,30,20,2000",
+    ])
+    with pytest.raises(ValueError, match="Row 3"):
+        parse_orders_csv(text)
