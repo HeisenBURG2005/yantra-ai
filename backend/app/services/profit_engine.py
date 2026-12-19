@@ -215,3 +215,33 @@ def calculate_efficiency(orders):
         "real_roas": real_roas,
         "profit_margin_percent": profit_margin_percent,
     }
+
+
+def calculate_product_report(orders):
+    products = {}
+
+    for order in orders:
+        name = order.product_name or "Unspecified"
+        result = calculate_order_financials(order)
+
+        if name not in products:
+            products[name] = {
+                "product_name": name,
+                "orders": 0,
+                "rto_orders": 0,
+                "revenue": Decimal("0"),
+                "total_cost": Decimal("0"),
+                "actual_profit": Decimal("0"),
+            }
+
+        entry = products[name]
+        entry["orders"] += 1
+        if order.fulfillment_status == "rto":
+            entry["rto_orders"] += 1
+        entry["revenue"] += result["revenue"]
+        entry["total_cost"] += result["total_cost"]
+        entry["actual_profit"] += result["actual_profit"]
+
+    report = list(products.values())
+    report.sort(key=lambda item: item["actual_profit"], reverse=True)
+    return report

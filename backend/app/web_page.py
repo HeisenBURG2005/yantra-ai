@@ -23,6 +23,8 @@ td:last-child { text-align: right; font-weight: bold; }
 <table id="result"></table>
 <h3 id="loss-title"></h3>
 <table id="loss"></table>
+<h3 id="product-title"></h3>
+<table id="product"></table>
 <script>
 const RUPEE = "\u20B9";
 const ROWS = [
@@ -60,6 +62,22 @@ function showLosses(data) {
     lossTable.appendChild(tr);
   }
 }
+function showProducts(data) {
+  const title = document.getElementById("product-title");
+  const productTable = document.getElementById("product");
+  title.textContent = "Profit by product";
+  for (const item of data.product_report) {
+    const tr = document.createElement("tr");
+    const left = document.createElement("td");
+    const right = document.createElement("td");
+    left.textContent = item.product_name + " (" + item.orders + " orders, " + item.rto_orders + " RTO)";
+    const sign = item.actual_profit.startsWith("-") ? "-" : "";
+    right.textContent = sign + RUPEE + item.actual_profit.replace("-", "");
+    tr.appendChild(left);
+    tr.appendChild(right);
+    productTable.appendChild(tr);
+  }
+}
 document.getElementById("go").onclick = async () => {
   const err = document.getElementById("error");
   const table = document.getElementById("result");
@@ -67,6 +85,8 @@ document.getElementById("go").onclick = async () => {
   table.textContent = "";
   document.getElementById("loss").textContent = "";
   document.getElementById("loss-title").textContent = "";
+  document.getElementById("product").textContent = "";
+  document.getElementById("product-title").textContent = "";
 
   const file = document.getElementById("file").files[0];
   if (!file) {
@@ -92,6 +112,7 @@ document.getElementById("go").onclick = async () => {
   }
 
   showLosses(data);
+  showProducts(data);
   for (const [label, getValue] of ROWS) {
     const tr = document.createElement("tr");
     const left = document.createElement("td");
@@ -106,5 +127,6 @@ document.getElementById("go").onclick = async () => {
 </script>
 </body>
 </html>"""
+
 
 

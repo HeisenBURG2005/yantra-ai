@@ -208,3 +208,28 @@ def test_upload_csv_with_duplicate_order_is_rejected():
     )
     assert response.status_code == 400
     assert "duplicate" in response.json()["detail"]
+
+
+def test_upload_csv_has_product_report():
+    csv_text = "\n".join([
+        CSV_HEADER + ",product_name",
+        "ORD001,delivered,1499,500,250,80,30,20,200,Kurta",
+        "ORD002,rto,1499,500,250,80,30,0,,Kurta",
+        "ORD003,delivered,1499,500,250,80,30,0,,Saree",
+    ])
+    response = client.post(
+        "/upload-orders-csv",
+        files={"file": ("orders.csv", csv_text.encode("utf-8"), "text/csv")},
+    )
+    assert response.status_code == 200
+    report = response.json()["product_report"]
+    assert report[0]["product_name"] == "Saree"
+    assert report[1]["product_name"] == "Kurta"
+    assert report[1]["orders"] == 2
+    assert Decimal(report[1]["actual_profit"]) == Decimal("-441")
+
+
+def test_web_page_has_product_section():
+    response = client.get("/app")
+    assert "product-title" in response.text
+    assert "showProducts" in response.text

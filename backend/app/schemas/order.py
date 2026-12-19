@@ -1,4 +1,4 @@
-from decimal import Decimal
+﻿from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -7,6 +7,8 @@ from pydantic import BaseModel, Field, model_validator
 class OrderFinancialData(BaseModel):
 
     order_id: str
+
+    product_name: str | None = None
 
     fulfillment_status: Literal["delivered", "rto"]
 

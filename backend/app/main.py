@@ -12,6 +12,7 @@ from app.services.profit_engine import (
     calculate_batch_summary,
     find_loss_making_orders,
     calculate_efficiency,
+    calculate_product_report,
     calculate_ad_waste,
 )
 
@@ -70,6 +71,7 @@ async def upload_orders_csv(file: UploadFile = File(...)):
         "summary": to_text(calculate_batch_summary(orders)),
         "ad_waste": to_text(calculate_ad_waste(orders)),
         "efficiency": to_text(calculate_efficiency(orders)),
+        "product_report": [to_text(item) for item in calculate_product_report(orders)],
         "loss_making_orders": [to_text(item) for item in find_loss_making_orders(orders)],
     }
 
@@ -78,5 +80,6 @@ async def upload_orders_csv(file: UploadFile = File(...)):
 @app.get("/app", response_class=HTMLResponse)
 def web_app():
     return PAGE
+
 
 
